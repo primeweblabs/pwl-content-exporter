@@ -60,11 +60,20 @@ PWL Content Exporter automatically discovers UI-visible WordPress content types 
 
 ## Screenshots
 
-> Add your screenshot images under `docs/screenshots/` in the repository to render them on GitHub:
+### 1. List Table Export Button
+Native **Export (CSV)** button integrated alongside *Add New* with active filter preservation.
 
-1. **List Table Export Button** — Native `Export (CSV)` button integrated alongside *Add New* with active filter preservation (`docs/screenshots/list-export-button.png`)
-2. **Global Field & Meta Settings** — Granular field checkboxes and meta inclusion/exclusion rules under `Tools → PWL Content Exporter` (`docs/screenshots/settings-fields.png`)
-3. **Quick Export Panel** — One-click export cards for Posts, Custom Post Types, Taxonomies, and Media Library (`docs/screenshots/quick-export.png`)
+![List Table Export (CSV) Button in WordPress Admin](docs/screenshots/list-export-button.png)
+
+### 2. Global Field & Meta Settings
+Granular field checkboxes and meta inclusion/exclusion rules under **Tools → PWL Content Exporter**.
+
+![PWL Content Exporter Global Field and Meta Settings](docs/screenshots/settings-fields.png)
+
+### 3. Quick Export Panel
+One-click export buttons for Posts, Custom Post Types, Taxonomies, and Media Library.
+
+![PWL Content Exporter Quick Export Panel](docs/screenshots/quick-export.png)
 
 ## Security & Performance
 
