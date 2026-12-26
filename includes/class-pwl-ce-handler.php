@@ -1,80 +1,80 @@
 <?php
 /**
- * Export Handler (admin-post.php?action=pwl_export_data)
+ * Export Handler (admin-post.php?action=pwl_ce)
  *
- * Streams CSV or JSON exports for any Post Type, Media Library, or Taxonomy
- * using the field inclusion/exclusion rules configured in Tools -> PrimeWebLabs Content Exporter.
+ * Streams CSV exports for any Post Type, Media Library, or Taxonomy
+ * using the field inclusion/exclusion rules configured in Tools -> PWL Content Exporter.
  *
- * @package PrimeWebLabs_Content_Exporter
+ * @package PWL_Content_Exporter
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class PWL_Export_Handler {
+class PWL_CE_Handler {
 
 	/**
 	 * Register admin-post export endpoint.
 	 */
 	public static function init() {
-		add_action( 'admin_post_pwl_export_data', array( __CLASS__, 'handle_export' ) );
+		add_action( 'admin_post_pwl_ce', array( __CLASS__, 'handle_export' ) );
 	}
 
 	/**
 	 * Process an export request.
 	 */
 	public static function handle_export() {
-		check_admin_referer( 'pwl_export_data' );
+		check_admin_referer( 'pwl_ce' );
 
 		$entity_group = isset( $_GET['entity_group'] ) ? sanitize_key( wp_unslash( $_GET['entity_group'] ) ) : '';
 		$entity_slug  = isset( $_GET['entity_slug'] ) ? sanitize_key( wp_unslash( $_GET['entity_slug'] ) ) : '';
-		$settings     = PWL_Export_Settings::get_settings();
-		$format       = in_array( $settings['format'], array( 'csv', 'json' ), true ) ? $settings['format'] : 'csv';
+		$settings     = PWL_CE_Settings::get_settings();
 
 		if ( 'post_type' === $entity_group ) {
-			$pt_obj = get_post_type_object( $entity_slug );
-			if ( ! $pt_obj || ! $pt_obj->show_ui || 'attachment' === $entity_slug ) {
-				wp_die( esc_html__( 'Invalid post type for export.', 'primeweblabs-content-exporter' ), '', array( 'response' => 400 ) );
+			$discoverable = PWL_CE_Settings::get_discoverable_post_types();
+			if ( ! isset( $discoverable[ $entity_slug ] ) ) {
+				wp_die( esc_html__( 'Invalid post type for export.', 'pwl-content-exporter' ), '', array( 'response' => 400 ) );
 			}
+			$pt_obj = $discoverable[ $entity_slug ];
 			if ( in_array( $entity_slug, $settings['disabled_post_types'], true ) ) {
-				wp_die( esc_html__( 'Export is disabled for this post type in Export Settings.', 'primeweblabs-content-exporter' ), '', array( 'response' => 403 ) );
+				wp_die( esc_html__( 'Export is disabled for this post type in Export Settings.', 'pwl-content-exporter' ), '', array( 'response' => 403 ) );
 			}
 			$cap = ! empty( $pt_obj->cap->edit_posts ) ? $pt_obj->cap->edit_posts : 'edit_posts';
 			if ( ! current_user_can( $cap ) && ! current_user_can( 'manage_options' ) ) {
-				wp_die( esc_html__( 'You do not have permission to export this post type.', 'primeweblabs-content-exporter' ), '', array( 'response' => 403 ) );
+				wp_die( esc_html__( 'You do not have permission to export this post type.', 'pwl-content-exporter' ), '', array( 'response' => 403 ) );
 			}
 
 			$rows = self::collect_post_rows( $entity_slug, $settings );
-			self::send_download( $entity_slug, $format, $rows );
+			self::send_download( $entity_slug, $rows );
 		} elseif ( 'media' === $entity_group ) {
 			if ( empty( $settings['enable_media'] ) ) {
-				wp_die( esc_html__( 'Media export is disabled in Export Settings.', 'primeweblabs-content-exporter' ), '', array( 'response' => 403 ) );
+				wp_die( esc_html__( 'Media export is disabled in Export Settings.', 'pwl-content-exporter' ), '', array( 'response' => 403 ) );
 			}
 			if ( ! current_user_can( 'upload_files' ) && ! current_user_can( 'manage_options' ) ) {
-				wp_die( esc_html__( 'You do not have permission to export media.', 'primeweblabs-content-exporter' ), '', array( 'response' => 403 ) );
+				wp_die( esc_html__( 'You do not have permission to export media.', 'pwl-content-exporter' ), '', array( 'response' => 403 ) );
 			}
 
 			$rows = self::collect_media_rows( $settings );
-			self::send_download( 'media', $format, $rows );
+			self::send_download( 'media', $rows );
 		} elseif ( 'taxonomy' === $entity_group ) {
 			$tx_obj = get_taxonomy( $entity_slug );
 			if ( ! $tx_obj || ! $tx_obj->show_ui ) {
-				wp_die( esc_html__( 'Invalid taxonomy for export.', 'primeweblabs-content-exporter' ), '', array( 'response' => 400 ) );
+				wp_die( esc_html__( 'Invalid taxonomy for export.', 'pwl-content-exporter' ), '', array( 'response' => 400 ) );
 			}
 			if ( in_array( $entity_slug, $settings['disabled_taxonomies'], true ) ) {
-				wp_die( esc_html__( 'Export is disabled for this taxonomy in Export Settings.', 'primeweblabs-content-exporter' ), '', array( 'response' => 403 ) );
+				wp_die( esc_html__( 'Export is disabled for this taxonomy in Export Settings.', 'pwl-content-exporter' ), '', array( 'response' => 403 ) );
 			}
 			$cap = ! empty( $tx_obj->cap->manage_terms ) ? $tx_obj->cap->manage_terms : 'manage_categories';
 			if ( ! current_user_can( $cap ) && ! current_user_can( 'manage_options' ) ) {
-				wp_die( esc_html__( 'You do not have permission to export this taxonomy.', 'primeweblabs-content-exporter' ), '', array( 'response' => 403 ) );
+				wp_die( esc_html__( 'You do not have permission to export this taxonomy.', 'pwl-content-exporter' ), '', array( 'response' => 403 ) );
 			}
 
 			$rows = self::collect_taxonomy_rows( $entity_slug, $settings );
-			self::send_download( $entity_slug, $format, $rows );
+			self::send_download( $entity_slug, $rows );
 		}
 
-		wp_die( esc_html__( 'Unsupported export target.', 'primeweblabs-content-exporter' ), '', array( 'response' => 400 ) );
+		wp_die( esc_html__( 'Unsupported export target.', 'pwl-content-exporter' ), '', array( 'response' => 400 ) );
 	}
 
 	/**
@@ -414,8 +414,8 @@ class PWL_Export_Handler {
 	 */
 	private static function get_filtered_meta( $prefix, $object_id, $settings, $meta_type = 'post' ) {
 		$mode          = isset( $settings[ $prefix . '_meta_mode' ] ) ? $settings[ $prefix . '_meta_mode' ] : 'none';
-		$include_keys  = PWL_Export_Settings::parse_key_list( $settings[ $prefix . '_meta_include' ] ?? '' );
-		$exclude_keys  = PWL_Export_Settings::parse_key_list( $settings[ $prefix . '_meta_exclude' ] ?? '' );
+		$include_keys  = PWL_CE_Settings::parse_key_list( $settings[ $prefix . '_meta_include' ] ?? '' );
+		$exclude_keys  = PWL_CE_Settings::parse_key_list( $settings[ $prefix . '_meta_exclude' ] ?? '' );
 
 		if ( 'none' === $mode && empty( $include_keys ) ) {
 			return array();
@@ -457,24 +457,16 @@ class PWL_Export_Handler {
 	}
 
 	/**
-	 * Stream the final CSV or JSON file download.
+	 * Stream the final CSV file download.
 	 *
-	 * @param string                           $slug   Entity slug for filename.
-	 * @param string                           $format 'csv' or 'json'.
-	 * @param array<int, array<string, mixed>> $rows   Export rows.
+	 * @param string                           $slug Entity slug for filename.
+	 * @param array<int, array<string, mixed>> $rows Export rows.
 	 */
-	private static function send_download( $slug, $format, $rows ) {
-		$filename = sanitize_file_name( $slug . '-export-' . gmdate( 'Y-m-d-His' ) . '.' . $format );
+	private static function send_download( $slug, $rows ) {
+		$filename = sanitize_file_name( $slug . '-export-' . gmdate( 'Y-m-d-His' ) . '.csv' );
 
 		nocache_headers();
 		header( 'X-Content-Type-Options: nosniff' );
-
-		if ( 'json' === $format ) {
-			header( 'Content-Type: application/json; charset=utf-8' );
-			header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
-			echo wp_json_encode( $rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
-			exit;
-		}
 
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
