@@ -12,3 +12,4 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 delete_option( 'pwl_ce_settings' );
+delete_site_transient( 'pwl_ce_github_release' );
