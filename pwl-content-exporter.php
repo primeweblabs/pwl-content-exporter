@@ -8,6 +8,7 @@
  * Author: Prime Web Labs
  * Author URI: https://primeweblabs.com
  * Text Domain: pwl-content-exporter
+ * Update URI: https://github.com/primeweblabs/pwl-content-exporter
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  *
@@ -28,11 +29,16 @@ define( 'PWL_CE_OPTION', 'pwl_ce_settings' );
 require_once PWL_CE_DIR . 'includes/class-pwl-ce-settings.php';
 require_once PWL_CE_DIR . 'includes/class-pwl-ce-handler.php';
 require_once PWL_CE_DIR . 'includes/class-pwl-ce-buttons.php';
+require_once PWL_CE_DIR . 'includes/class-pwl-ce-updater.php';
 
 /**
  * Initialize plugin components in WordPress admin.
  */
 function pwl_ce_init() {
+	if ( is_admin() ) {
+		$updater = new PWL_CE_Updater( PWL_CE_FILE, PWL_CE_VERSION );
+		$updater->init();
+	}
 	PWL_CE_Settings::init();
 	PWL_CE_Handler::init();
 	PWL_CE_Buttons::init();
